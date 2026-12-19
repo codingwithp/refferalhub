@@ -4,6 +4,7 @@ import ReferralHome from "./pages/ReferralHome";
 import Login from "./pages/Login";
 import Rules from "./pages/Rules";
 import Register from "./pages/Register";
+import "./App.css";
 import ReferralLanding from "./pages/ReferralLanding";
 import CoachDashboard from "./pages/CoachDashboard";
 import ClientDashboard from "./pages/ClientDashboard";

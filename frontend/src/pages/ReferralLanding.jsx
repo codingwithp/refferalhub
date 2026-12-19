@@ -1,330 +1,73 @@
-// import { useParams } from "react-router-dom";
-// import { useState } from "react";
-// import API from "../services/api";
-
-// function ReferralLanding() {
-//   const { code } = useParams();
-
-//   const [form, setForm] = useState({
-//     leadName: "",
-//     leadPhone: "",
-//     leadEmail: "",
-//     leadGoal: "",
-//     date: "",
-//     time: "",
-//   });
-
-//   const handleChange = (e) => {
-//     setForm({ ...form, [e.target.name]: e.target.value });
-//   };
-
-//   const handleBooking = async (e) => {
-//     e.preventDefault();
-
-//     try {
-//       await API.post("/bookings", {
-//         referralCode: code,
-//         ...form,
-//       });
-
-//       alert("Consultation booked successfully");
-//     } catch (err) {
-//       alert("Booking failed");
-//     }
-//   };
-
-//   return (
-//     <div className="container">
-//       <h1>Free Herbalife Consultation</h1>
-
-//       <p>
-//         Get nutrition guidance, fat loss plans, and wellness coaching.
-//       </p>
-
-//       <form onSubmit={handleBooking} className="form">
-//         <input
-//           name="leadName"
-//           placeholder="Your Name"
-//           onChange={handleChange}
-//         />
-
-//         <input
-//           name="leadPhone"
-//           placeholder="Phone"
-//           onChange={handleChange}
-//         />
-
-//         <input
-//           name="leadEmail"
-//           placeholder="Email"
-//           onChange={handleChange}
-//         />
-
-//         <textarea
-//           name="leadGoal"
-//           placeholder="Your Goal"
-//           onChange={handleChange}
-//         />
-
-//         <input type="date" name="date" onChange={handleChange} />
-//         <input type="time" name="time" onChange={handleChange} />
-
-//         <button type="submit">Book Consultation</button>
-//       </form>
-//     </div>
-//   );
-// }
-
-// export default ReferralLanding;
-
-
-import { useParams } from "react-router-dom";
 import { useState } from "react";
+import { useParams } from "react-router-dom";
+import { FaArrowUpRightFromSquare } from "react-icons/fa6";
 import API from "../services/api";
-import "../App.css";
+import ProgramLayout, { ProgramForm } from "../components/ProgramLayout";
 
-function ReferralLanding() {
-  const { code } = useParams();
-  const [goal, setGoal] = useState("");
-  const goals = [
-  "🎯 Weight Loss",
-  "💪 Weight Gain",
-  "⚡ Energy & Fitness",
-  "🌱 Healthy Lifestyle",
-  "🧴 Skin Health",
+const scheduleUrl = "https://weight-loss-factory.dayschedule.com/30-minutes-one-on-one-weight-lossgain-call";
+const goals = [
+  "🎯 Weight Loss", "💪 Weight Gain", "⚡ Energy & Fitness", "🌱 Healthy Lifestyle", "🧴 Skin Health",
 ];
-  
 
-  const [form, setForm] = useState({
-    leadName: "",
-    leadPhone: "",
-    leadEmail: "",
-    leadGoal: "",
-    date: "",
-    time: "",
-  });
+export default function ReferralLanding() {
+  const { code } = useParams();
+  const [submitting, setSubmitting] = useState(false);
+  const [notice, setNotice] = useState(null);
 
-  const [loading, setLoading] = useState(false);
-  const [success, setSuccess] = useState(false);
-  const [error, setError] = useState("");
+  async function handleBooking(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const fields = Object.fromEntries(new FormData(form));
+    window.open(scheduleUrl, "_blank", "noopener,noreferrer");
 
-  const handleChange = (e) => {
-    setForm({
-      ...form,
-      [e.target.name]: e.target.value,
-    });
-  };
-
-  const handleBooking = async (e) => {
-    e.preventDefault();
-
-    setLoading(true);
-    setError("");
-    setSuccess(false);
-
+    setSubmitting(true);
+    setNotice(null);
     try {
-      await API.post("/bookings", {
-        referralCode: code,
-        ...form,
-      });
-
-      setSuccess(true);
-
-      setForm({
-        leadName: "",
-        leadPhone: "",
-        leadEmail: "",
-        leadGoal: "",
-        date: "",
-        time: "",
-      });
-    } catch (err) {
-      setError(
-        err?.response?.data?.message ||
-          "Booking failed. Please try again."
-      );
+      await API.post("/bookings", { referralCode: code, ...fields });
+      form.reset();
+      setNotice({ text: "We received your details. Choose a time in the scheduling tab to finish booking." });
+    } catch (error) {
+      setNotice({ error: true, text: error.response?.data?.message || "We couldn’t save your referral details. Please try again." });
     } finally {
-      setLoading(false);
+      setSubmitting(false);
     }
-  };
+  }
 
   return (
-    <div className="hl-page">
-      <div className="hl-bg-orb hl-bg-orb-1"></div>
-      <div className="hl-bg-orb hl-bg-orb-2"></div>
-      <div className="hl-bg-orb hl-bg-orb-3"></div>
-
-      <div
-        className="hl-card hl-card-wide"
-        style={{
-          maxWidth: "800px",
-          width: "100%",
-        }}
-      >
-       
-          <div className="dashboard-navbar">
-          <div className="nav-logo">
-            <img src="/logo.jpeg" alt="Weight Loss Factory" />
-
-            <div>
-              <h2>Weight Loss Factory</h2>
-              
-            </div>
-          </div>
-          </div>
-          
- <div className="hl-logo-area">
-          <div className="hl-divider"></div>
-
-          <p className="hl-tagline">
-            Personalized Wellness Consultation
-          </p>
-        </div>
-
-        <h1 className="hl-heading">
-          Free Wellness Consultation
-        </h1>
-
-        <p className="hl-subheading">
-          Book a one-on-one consultation and
-          receive guidance on nutrition,
-          weight management, fitness, and
-          healthy lifestyle habits.
-        </p>
-
-    
-
-    
-        {success && (
-          <div className="success-box">
-            🎉 Consultation booked
-            successfully! We'll contact you
-            soon.
-          </div>
-        )}
-
-        {error && (
-          <div className="hl-error">
-            {error}
-          </div>
-        )}
-
-        <form
-          onSubmit={handleBooking}
-          className={
-            loading ? "hl-loading" : ""
-          }
-        >
-          <div className="hl-field">
-            <label className="hl-label">
-              Full Name
+    <ProgramLayout>
+      <ProgramForm title="Free Wellness Consultation" description="Meet one-on-one with a coach for guidance on nutrition, weight management, fitness, and healthy habits.">
+        <form className="program-fields" onSubmit={handleBooking}>
+          <label className="program-field">
+            <span>Full name</span>
+            <input name="leadName" autoComplete="name" required />
+          </label>
+          <div className="program-grid program-grid-two">
+            <label className="program-field">
+              <span>Phone number</span>
+              <input name="leadPhone" type="tel" autoComplete="tel" required />
             </label>
-
-            <input
-              className="hl-input"
-              name="leadName"
-              value={form.leadName}
-              onChange={handleChange}
-              placeholder="Enter your full name"
-              required
-            />
+            <label className="program-field">
+              <span>Email address</span>
+              <input name="leadEmail" type="email" autoComplete="email" required />
+            </label>
           </div>
-
-          <div className="hl-row">
-            <div className="hl-field">
-              <label className="hl-label">
-                Phone Number
-              </label>
-
-              <input
-                className="hl-input"
-                name="leadPhone"
-                value={form.leadPhone}
-                onChange={handleChange}
-                placeholder="+91 9876543210"
-                required
-              />
-            </div>
-
-            <div className="hl-field">
-              <label className="hl-label">
-                Email Address
-              </label>
-
-              <input
-                className="hl-input"
-                type="email"
-                name="leadEmail"
-                value={form.leadEmail}
-                onChange={handleChange}
-                placeholder="you@example.com"
-                required
-              />
-            </div>
-          </div>
-
-         <div className="hl-field">
-  <label className="hl-label">
-    Select Your Goal
-  </label>
-
-  <div className="benefits">
-    {goals.map((item) => (
-      <div
-        key={item}
-        className={`benefit-card ${
-          form.leadGoal === item ? "selected-benefit" : ""
-        }`}
-        onClick={() =>
-          setForm({
-            ...form,
-            leadGoal: item,
-          })
-        }
-      >
-        {item}
-      </div>
-    ))}
-  </div>
-
-<input
-  type="text"
-  className="hl-input"
-  value={form.leadGoal}
-  readOnly
-  required
-  placeholder="Select a goal above"
-/>
-</div>
-
-          
-
-          {/* <button
-            className="hl-btn"
-            type="submit"
-            disabled={loading}
-          >
-            {loading
-              ? "Booking Consultation..."
-              : "Book Free Consultation →"}
-          </button> */}
-          <button
-  className="hl-btn"
-  onClick={() =>
-    window.open(
-      "https://weight-loss-factory.dayschedule.com/30-minutes-one-on-one-weight-lossgain-call",
-      "_blank"
-    )
-  }
->
-  
-  📅 Book Consultation
-</button>
+          <label className="program-field">
+            <span>Your wellness goal</span>
+            <select name="leadGoal" defaultValue="" required>
+              <option value="" disabled>Select your goal</option>
+              {goals.map((goal) => <option key={goal}>{goal}</option>)}
+            </select>
+          </label>
+          {notice && (
+            <p className={notice.error ? "program-notice program-notice-error" : "program-notice"} role={notice.error ? "alert" : "status"}>
+              {notice.text}
+            </p>
+          )}
+          <button className="program-button" type="submit" disabled={submitting}>
+            {submitting ? "Saving your details…" : "Continue to Scheduling"} <FaArrowUpRightFromSquare aria-hidden="true" />
+          </button>
         </form>
-      </div>
-    </div>
+      </ProgramForm>
+    </ProgramLayout>
   );
 }
-
-
-export default ReferralLanding;

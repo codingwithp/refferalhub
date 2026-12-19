@@ -1,202 +1,106 @@
 import { useEffect, useState } from "react";
-import "../App.css";
-import { useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
+import { FaWhatsapp } from "react-icons/fa6";
 import API from "../services/api";
+import ProgramLayout from "../components/ProgramLayout";
 
-function ClientDashboard() {
-  const [user, setUser] = useState(null);
-  const [copied, setCopied] = useState(false);
-  const [referrals, setReferrals] = useState([]);
-  const [rewardCount, setRewardCount] = useState(0);
-
+export default function ClientDashboard() {
   const navigate = useNavigate();
+  const [user] = useState(() => JSON.parse(localStorage.getItem("user")));
+  const [copyMessage, setCopyMessage] = useState("");
+  const [referrals, setReferrals] = useState(null);
+  const [rewardCount, setRewardCount] = useState(null);
+  const [referralsError, setReferralsError] = useState(false);
+  const [rewardsError, setRewardsError] = useState(false);
 
-  // Load user + API data once
   useEffect(() => {
-    const storedUser = JSON.parse(localStorage.getItem("user"));
+    if (!user) return;
+    API.get("/client/referrals")
+      .then(({ data }) => setReferrals(data))
+      .catch(() => setReferralsError(true));
+    API.get("/client/reward-count")
+      .then(({ data }) => setRewardCount(data.rewardCount))
+      .catch(() => setRewardsError(true));
+  }, [user]);
 
-    if (storedUser) {
-      setUser(storedUser);
-    }
-
-    fetchReferrals();
-    fetchRewards();
-  }, []);
-
-  // Fetch referrals
-  const fetchReferrals = async () => {
-    try {
-      const res = await API.get("/client/referrals");
-      setReferrals(res.data);
-    } catch (err) {
-      console.log(err);
-    }
-  };
-
-  // Fetch rewards
-  const fetchRewards = async () => {
-    try {
-      const res = await API.get("/client/reward-count");
-      setRewardCount(res.data.rewardCount);
-    } catch (err) {
-      console.log(err);
-    }
-  };
-
-  // Sign out
-  const handleSignOut = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    navigate("/");
-  };
-
-  // Copy referral link
-  const copyLink = async () => {
-    try {
-      const link = `${window.location.origin}/ref/${user.referralCode}`;
-      await navigator.clipboard.writeText(link);
-
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
-  if (!user) {
-    return (
-      <div className="hl-page">
-        <div className="hl-card">
-          <h2 className="hl-heading">Loading...</h2>
-        </div>
-      </div>
-    );
-  }
+  if (!user) return <Navigate to="/login" replace />;
 
   const referralLink = `${window.location.origin}/ref/${user.referralCode}`;
 
+  function signOut() {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    navigate("/");
+  }
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(referralLink);
+      setCopyMessage("Referral link copied.");
+    } catch {
+      setCopyMessage("Select the referral link to copy it manually.");
+    }
+  }
+
   return (
-    <div className="hl-page">
-      {/* Background orbs */}
-      <div className="hl-bg-orb hl-bg-orb-1"></div>
-      <div className="hl-bg-orb hl-bg-orb-2"></div>
-      <div className="hl-bg-orb hl-bg-orb-3"></div>
-
-      <div className="hl-card" style={{ maxWidth: "850px", width: "100%" }}>
-
-        {/* Navbar */}
-        <div className="dashboard-navbar">
-          <div className="nav-logo">
-            <img src="/logo.jpeg" alt="Weight Loss Factory" />
-
-            <div>
-              <h2>Weight Loss Factory</h2>
-              {/* <p>One Stop Solution For Your Health & Fitness</p> */}
+    <ProgramLayout nav={<button className="program-button program-button-outline" onClick={signOut}>Sign Out</button>}>
+      <div className="program-dashboard">
+        <h1>Welcome, {user.name}</h1>
+        <p>Share your referral link and track your referrals and rewards.</p>
+        <div className="program-stack">
+          <section className="program-card">
+            <h2>Your Referral Link</h2>
+            <label className="program-field">
+              <span>Share this link with friends</span>
+              <input value={referralLink} readOnly />
+            </label>
+            <div className="program-actions">
+              <button className="program-button" onClick={copyLink}>Copy Referral Link</button>
+              <p role="status">{copyMessage}</p>
             </div>
+          </section>
+
+          <div className="program-grid program-grid-two">
+            <section className="program-card">
+              <h2>Referral Code</h2>
+              <p className="program-stat">{user.referralCode}</p>
+            </section>
+            <section className="program-card">
+              <h2>Referral Rewards Earned</h2>
+              {rewardsError ? <p role="alert">Couldn’t load rewards.</p> : <p className="program-stat">{rewardCount ?? "…"}</p>}
+            </section>
           </div>
 
-          <button className="logout-btn" onClick={handleSignOut}>
-            Sign Out
-          </button>
+          <section className="program-card">
+            <h2>My Referrals</h2>
+            {referralsError && <p role="alert">Couldn’t load referrals. Refresh the page to try again.</p>}
+            {!referralsError && !referrals && <p role="status">Loading referrals…</p>}
+            {referrals?.length === 0 && <p>No referrals yet.</p>}
+            {referrals?.length > 0 && (
+              <div className="program-table-wrap" tabIndex={0} role="region" aria-label="My referrals table">
+                <table className="program-table">
+                  <thead><tr><th>Name</th><th>Email</th><th>Status</th></tr></thead>
+                  <tbody>
+                    {referrals.map((item) => (
+                      <tr key={item._id}><td>{item.leadName}</td><td>{item.leadEmail}</td><td>{item.status}</td></tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
+          <section className="program-card">
+            <h2>Referral Resources</h2>
+            <div className="program-actions">
+              <Link className="program-link" to="/rules" state={{ fromDashboard: true }}>Rules &amp; Benefits</Link>
+              <a className="program-link" href="https://whatsapp.com/channel/0029Va5brUbKbYMPxtNJfO3G" target="_blank" rel="noopener noreferrer">
+                <FaWhatsapp aria-hidden="true" /> Join Our WhatsApp Channel
+              </a>
+            </div>
+          </section>
         </div>
-
-        {/* Welcome */}
-        <h1 className="hl-heading">Welcome, {user.name}</h1>
-
-        <p className="hl-subheading">
-          Share your referral link and help others begin their wellness journey.
-        </p>
-
-        {/* Referral Code */}
-        <div className="dashboard-card">
-          <h3 className="dashboard-title">Your Referral Code</h3>
-
-          <div className="referral-code-box">
-            {user.referralCode}
-          </div>
-        </div>
-
-        {/* Referral Link */}
-        <div className="dashboard-card">
-          <h3 style={{ color: "#fff", marginBottom: "12px" }}>
-            Your Referral Link
-          </h3>
-
-          <input className="hl-input" value={referralLink} readOnly />
-
-          <button className="hl-btn" onClick={copyLink} style={{ marginTop: "15px" }}>
-            {copied ? "✓ Copied!" : "Copy Referral Link"}
-          </button>
-        </div>
-       <a
-  href="https://whatsapp.com/channel/0029Va5brUbKbYMPxtNJfO3G"
-  target="_blank"
-  rel="noopener noreferrer"
-  className="whatsapp-channel-btn"
->
-  <span className="wa-icon">📢</span>
-  Join Our WhatsApp Channel
-</a>
-
-        {/* Referrals Table */}
-        <div className="dashboard-card">
-          <h3 style={{ color: "#fff", marginBottom: "15px" }}>
-            My Referrals
-          </h3>
-
-          {referrals.length === 0 ? (
-            <p style={{ color: "rgba(255,255,255,0.7)" }}>
-              No referrals yet.
-            </p>
-          ) : (
-            <table className="hl-table">
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Email</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-
-              <tbody>
-                {referrals.map((item) => (
-                  <tr key={item._id}>
-                    <td>{item.leadName}</td>
-                    <td>{item.leadEmail}</td>
-                    <td>{item.status}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
-
-        {/* Rewards */}
-        <div className="dashboard-card">
-          <h3>Referral Rewards Earned</h3>
-
-          <div className="reward-number">
-            🎁 {rewardCount}
-          </div>
-        </div>
-
-        {/* Rules Button */}
-        <div className="dashboard-card">
-          <h3 style={{ color: "#fff", marginBottom: "12px" }}>
-            How It Works
-          </h3>
-
-          <button
-            className="hl-btn"
-            onClick={() => navigate("/rules")}
-          >
-            📜 Rules & Regulations
-          </button>
-        </div>
-
       </div>
-    </div>
+    </ProgramLayout>
   );
 }
-
-export default ClientDashboard;

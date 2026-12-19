@@ -1,173 +1,72 @@
 import { useState } from "react";
+import ProgramLayout, { ProgramBack, ProgramForm } from "../components/ProgramLayout";
 import API from "../services/api";
-import "../Career.css";
 
-function CareerApply(){
+const fields = [
+  { name: "fullName", label: "Full name", autoComplete: "name", required: true },
+  { name: "phone", label: "Phone number", type: "tel", autoComplete: "tel", required: true },
+  { name: "email", label: "Email address", type: "email", autoComplete: "email", required: true },
+  { name: "age", label: "Age", inputMode: "numeric" },
+  { name: "city", label: "City", autoComplete: "address-level2" },
+];
+const occupations = [
+  "Student", "Working Professional", "Homemaker", "Business", "Fitness Enthusiast", "Retired", "Other",
+];
 
-const [form,setForm]=useState({
+export default function CareerApply() {
+  const [submitting, setSubmitting] = useState(false);
+  const [notice, setNotice] = useState(null);
 
-fullName:"",
-phone:"",
-email:"",
-age:"",
-city:"",
-occupation:"",
-reason:""
+  async function handleSubmit(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    setSubmitting(true);
+    setNotice(null);
+    try {
+      await API.post("/career/apply", Object.fromEntries(new FormData(form)));
+      form.reset();
+      setNotice({ text: "Application received. Our team will contact you." });
+    } catch {
+      setNotice({ error: true, text: "We couldn’t submit your application. Please try again." });
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
-});
-
-const handleChange=(e)=>{
-
-setForm({
-
-...form,
-
-[e.target.name]:e.target.value
-
-});
-
-};
-
-const handleSubmit=async(e)=>{
-
-e.preventDefault();
-
-try{
-
-await API.post("/career/apply",form);
-
-alert("Application Submitted Successfully!");
-
-setForm({
-
-fullName:"",
-phone:"",
-email:"",
-age:"",
-city:"",
-occupation:"",
-reason:""
-
-});
-
+  return (
+    <ProgramLayout>
+      <ProgramBack to="/career">Career &amp; Franchise</ProgramBack>
+      <ProgramForm title="Apply Now" description="Tell us a little about yourself. Our team will contact you about the Wellness Career & Nutrition Club Franchise Program.">
+        <form className="program-fields" onSubmit={handleSubmit}>
+          <div className="program-grid program-grid-two">
+            {fields.map(({ label, ...field }) => (
+              <label className="program-field" key={field.name}>
+                <span>{label}{!field.required && " (optional)"}</span>
+                <input {...field} />
+              </label>
+            ))}
+            <label className="program-field">
+              <span>Occupation (optional)</span>
+              <select name="occupation" defaultValue="">
+                <option value="">Select occupation</option>
+                {occupations.map((occupation) => <option key={occupation}>{occupation}</option>)}
+              </select>
+            </label>
+          </div>
+          <label className="program-field">
+            <span>Why do you want to join? (optional)</span>
+            <textarea name="reason" rows={4} />
+          </label>
+          {notice && (
+            <p className={notice.error ? "program-notice program-notice-error" : "program-notice"} role={notice.error ? "alert" : "status"}>
+              {notice.text}
+            </p>
+          )}
+          <button type="submit" className="program-button" disabled={submitting}>
+            {submitting ? "Submitting…" : "Submit Application"}
+          </button>
+        </form>
+      </ProgramForm>
+    </ProgramLayout>
+  );
 }
-
-catch(err){
-
-alert("Something went wrong.");
-
-}
-
-};
-
-return(
-
-<div className="careerApply">
-
-<div className="applyCard">
-
-<h1>Apply Now</h1>
-
-<p>
-Fill the application below and our team
-will contact you.
-</p>
-
-<form onSubmit={handleSubmit}>
-
-<input
-placeholder="Full Name"
-name="fullName"
-value={form.fullName}
-onChange={handleChange}
-required
-/>
-
-<input
-placeholder="Phone Number"
-name="phone"
-value={form.phone}
-onChange={handleChange}
-required
-/>
-
-<input
-placeholder="Email"
-type="email"
-name="email"
-value={form.email}
-onChange={handleChange}
-required
-/>
-
-<input
-placeholder="Age"
-name="age"
-value={form.age}
-onChange={handleChange}
-/>
-
-<input
-placeholder="City"
-name="city"
-value={form.city}
-onChange={handleChange}
-/>
-
-<select
-name="occupation"
-value={form.occupation}
-onChange={handleChange}
->
-
-<option value="">
-Select Occupation
-</option>
-
-<option>Student</option>
-
-<option>Working Professional</option>
-
-<option>Homemaker</option>
-
-<option>Business</option>
-
-<option>Fitness Enthusiast</option>
-
-<option>Retired</option>
-
-<option>Other</option>
-
-</select>
-
-<textarea
-
-rows="5"
-
-placeholder="Why do you want to join?"
-
-name="reason"
-
-value={form.reason}
-
-onChange={handleChange}
-
-/>
-
-<button type="submit">
-
-Submit Application
-
-</button>
-
-</form>
-
-</div>
-
-</div>
-
-);
-
-}
-
-export default CareerApply;
